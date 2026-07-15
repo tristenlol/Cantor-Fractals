@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-Affine Fractal Generator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">Browser-only affine rectangle construction</p>
+      <h1>Self-Affine Fractal Generator</h1>
+      <p class="lede">
+        Choose a rectangular grid, keep selected boxes, then render the limit-set approximation after k iterations.
+      </p>
+      <p class="page-links"><a href="3d.html">3D generator</a></p>
+    </div>
+  </header>
+
+  <main class="layout layout-2d">
+    <section class="panel controls" aria-labelledby="controls-title">
+      <h2 id="controls-title">Controls</h2>
+
+      <div class="control-grid">
+        <label>
+          Columns n
+          <input id="columns" type="number" min="1" max="60" step="1" value="3">
+        </label>
+        <label>
+          Rows m
+          <input id="rows" type="number" min="1" max="60" step="1" value="3">
+        </label>
+        <label>
+          Iterations k
+          <input id="iterations" type="number" min="0" max="14" step="1" value="5">
+        </label>
+        <label>
+          Longer side, px
+          <input id="resolution" type="number" min="64" max="4096" step="16" value="900">
+        </label>
+      </div>
+
+      <div class="control-grid color-grid">
+        <label>
+          Set color
+          <input id="foreground" type="color" value="#0b0f19">
+        </label>
+        <label>
+          Background
+          <input id="background" type="color" value="#ffffff">
+        </label>
+        <label>
+          Random density
+          <input id="density" type="range" min="0" max="100" value="45">
+        </label>
+        <output id="densityLabel" for="density">45%</output>
+      </div>
+
+      <div class="button-row">
+        <button id="applyGrid" type="button">Refresh grid</button>
+        <button id="render" type="button" class="primary">Render</button>
+        <button id="animate" type="button">Animate stages</button>
+      </div>
+
+      <div class="button-row compact">
+        <button id="clear" type="button">Clear</button>
+        <button id="fill" type="button">Fill</button>
+        <button id="invert" type="button">Invert</button>
+        <button id="random" type="button">Random</button>
+      </div>
+
+      <label class="select-label">
+        Presets
+        <select id="preset">
+          <option value="carpet">3 x 3 carpet: remove center</option>
+          <option value="corners">3 x 3 corner dust</option>
+          <option value="diagonal">4 x 3 diagonal Bedford-McMullen</option>
+          <option value="columns">5 x 3 vertical columns</option>
+          <option value="cross">5 x 5 cross</option>
+          <option value="full3">3 x 3 full square</option>
+          <option value="cantorBars">3 x 3 Cantor bars</option>
+          <option value="checker4">4 x 4 checker dust</option>
+          <option value="bedfordColumns">6 x 4 uneven columns</option>
+          <option value="cohenLines">5 x 5 Cohen-style orthogonal lines</option>
+          <option value="cohenSkew">5 x 5 Cohen-style skew-line set</option>
+        </select>
+      </label>
+
+      <div class="button-row compact">
+        <button id="loadPreset" type="button">Load preset</button>
+        <button id="download" type="button">Download PNG</button>
+      </div>
+
+      <div id="mathMeta" class="metadata-grid" aria-label="Fractal metadata"></div>
+
+      <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
+    </section>
+
+    <section class="panel editor" aria-labelledby="editor-title">
+      <div class="section-head">
+        <div>
+          <h2 id="editor-title">Grid selector</h2>
+          <p>Click or drag cells. Dark cells are retained affine rectangles. Changing n or m updates this grid immediately.</p>
+        </div>
+        <span id="keptCount" class="pill">0 kept</span>
+      </div>
+      <div class="canvas-wrap editor-wrap">
+        <canvas id="gridCanvas" aria-label="Clickable grid selector"></canvas>
+      </div>
+    </section>
+
+    <section class="panel output" aria-labelledby="output-title">
+      <div class="section-head">
+        <div>
+          <h2 id="output-title">Rendered fractal</h2>
+          <p id="outputMeta">The output auto-renders whenever the rule, scale, stage, resolution, or colors change.</p>
+        </div>
+        <span id="stageBadge" class="pill">stage -</span>
+      </div>
+      <div class="canvas-wrap result-wrap">
+        <canvas id="resultCanvas" aria-label="Rendered self-affine fractal"></canvas>
+      </div>
+    </section>
+
+    <section class="panel function-panel" aria-labelledby="function-title">
+      <div class="section-head">
+        <div>
+          <h2 id="function-title">Function on the retained set</h2>
+          <p>Generate a scalar function restricted to the retained approximation. The generated function is normalized on the whole sample grid when nonzero, then restricted to E. The analysis reports the discrete L2 norm of 1_E f and of 1_E F(1_E f).</p>
+        </div>
+        <span id="functionBadge" class="pill">not generated</span>
+      </div>
+
+      <div class="function-controls">
+        <label>
+          Function choice
+          <select id="functionChoice">
+            <option value="randomContinuous">Random continuous Fourier field</option>
+            <option value="randomDiscontinuous">Random discontinuous noise</option>
+            <option value="x">x-coordinate</option>
+            <option value="y">y-coordinate</option>
+            <option value="linear">x + y</option>
+            <option value="sine">sinusoidal waves</option>
+            <option value="radial">radial bump</option>
+            <option value="checker">checker by address</option>
+            <option value="cohenPoint">Cohen model: point localizer</option>
+            <option value="cohenCharacter">Cohen model: torus character</option>
+            <option value="cohenVerticalLine">Cohen model: vertical line packet</option>
+            <option value="cohenDiagonalLine">Cohen model: diagonal line packet</option>
+            <option value="cohenSkewLine">Cohen model: skew line packet</option>
+          </select>
+        </label>
+        <label>
+          Sample size
+          <select id="functionSize">
+            <option value="64">64 x 64</option>
+            <option value="128" selected>128 x 128</option>
+            <option value="256">256 x 256</option>
+            <option value="512">512 x 512</option>
+          </select>
+        </label>
+        <label>
+          Random continuity
+          <select id="functionContinuity">
+            <option value="continuous" selected>continuous</option>
+            <option value="discontinuous">not continuous</option>
+          </select>
+        </label>
+        <label>
+          Random seed
+          <input id="functionSeed" type="number" min="1" max="999999" step="1" value="12345">
+        </label>
+      </div>
+
+      <div class="button-row compact">
+        <button id="generateFunction" type="button" class="primary">Generate function heat maps</button>
+        <button id="randomizeFunctionSeed" type="button">Random seed</button>
+      </div>
+
+      <div id="functionMeta" class="metadata-grid function-meta" aria-label="Function measures"></div>
+
+      <div class="heatmap-grid">
+        <div>
+          <h3>Function heat map</h3>
+          <div class="canvas-wrap heatmap-wrap">
+            <canvas id="functionCanvas" aria-label="Function heat map on retained set"></canvas>
+          </div>
+        </div>
+        <div>
+          <h3>Unitary Fourier magnitude heat map</h3>
+          <div class="canvas-wrap heatmap-wrap">
+            <canvas id="fourierCanvas" aria-label="Centered Fourier magnitude heat map of the restricted function"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      Construction: at each iteration, retain the selected rectangles of an n by m grid and apply the same rule inside every retained rectangle.
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
